@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  porta-veiculos-admin-debug:
+    image: deveseopara/porta-veiculos-admin:latest
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      NEXT_PUBLIC_API_URL: https://www.api.webcarros.app.br/
+
+    ports:
+      - "3001:3000"  # Teste direto na porta 3001
+
+    deploy:
+      replicas: 1
+      labels:
+        # Debug com HTTP simples
+        - traefik.enable=true
+        - traefik.docker.network=traefik_public
+        - traefik.http.routers.debug-admin.rule=Host(`debug.saas.webcarros.app.br`)
+        - traefik.http.routers.debug-admin.entrypoints=web
+        - traefik.http.services.debug-admin.loadbalancer.server.port=3000
+
+    networks:
+      - traefik_public
+
+networks:
+  traefik_public:
+    external: true

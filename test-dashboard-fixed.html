@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste do Dashboard Corrigido - Admin SaaS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .loading { background-color: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Teste do Dashboard Corrigido - Admin SaaS</h1>
+        <p>Este teste verifica se o dashboard está funcionando corretamente após as correções.</p>
+
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="text" id="email" value="ictuscontato@gmail.com">
+        </div>
+
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" placeholder="Digite sua senha">
+        </div>
+
+        <div class="form-group">
+            <label for="apiUrl">API URL:</label>
+            <input type="text" id="apiUrl" value="https://www.api.webcarros.app.br">
+        </div>
+
+        <div class="form-group">
+            <button onclick="testLogin()" id="loginBtn">🔑 Testar Login</button>
+            <button onclick="testDashboard()" id="dashboardBtn" disabled>📊 Testar Dashboard</button>
+            <button onclick="testTenants()" id="tenantsBtn" disabled>🏢 Testar Tenants</button>
+            <button onclick="testUsers()" id="usersBtn" disabled>👥 Testar Usuários</button>
+            <button onclick="clearResults()" id="clearBtn">🗑️ Limpar Resultados</button>
+        </div>
+
+        <div id="result" class="result" style="display: none;"></div>
+
+        <div id="stats" class="stats-grid" style="display: none;"></div>
+    </div>
+
+    <script>
+        let authToken = null;
+        let userData = null;
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const apiUrl = document.getElementById('apiUrl').value;
+            const resultDiv = document.getElementById('result');
+            const loginBtn = document.getElementById('loginBtn');
+            const dashboardBtn = document.getElementById('dashboardBtn');
+            const tenantsBtn = document.getElementById('tenantsBtn');
+            const usersBtn = document.getElementById('usersBtn');
+
+            if (!email || !password) {
+                showResult('Por favor, preencha email e senha.', 'error');
+                return;
+            }
+
+            // Mostrar loading
+            loginBtn.disabled = true;
+            loginBtn.textContent = '⏳ Testando...';
+            showResult('Testando login...', 'loading');
+
+            try {
+                console.log('Iniciando teste de login...');
+
+                const response = await fetch(`${apiUrl}/api/super-admin/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                if (response.ok && data.access_token && data.user) {
+                    showResult(`✅ Login bem-sucedido!
+
+📊 Estrutura da Resposta:
+Token Type: ${data.token_type}
+Expira em: ${data.expires_in} segundos
+
+🔑 Dados do Token:
+Token: ${data.access_token.substring(0, 50)}...
+Tipo: ${data.token_type}
+
+👤 Dados do Usuário:
+ID: ${data.user.id}
+Nome: ${data.user.name}
+Email: ${data.user.email}
+Role: ${data.user.role}
+Permissões: ${data.user.permissions?.length || 0} permissões
+Configurações: ${data.user.settings ? 'Disponível' : 'Não disponível'}
+
+📈 System Stats:
+${data.system_stats ?
+  `Tenants: ${data.system_stats.tenants.total} total, ${data.system_stats.tenants.active} ativos
+Usuários: ${data.system_stats.users.total} total, ${data.system_stats.users.active} ativos
+Sistema: v${data.system_stats.system.version} (${data.system_stats.system.environment})` :
+  'Não disponível'}
+
+💾 Armazenamento:
+Token salvo no localStorage: ✅
+Dados do usuário salvos: ✅
+
+🎯 Próximo passo: Redirecionar para /dashboard`, 'success');
+
+                    // Habilitar outros botões
+                    dashboardBtn.disabled = false;
+                    tenantsBtn.disabled = false;
+                    usersBtn.disabled = false;
+
+                    // Salvar no localStorage para teste
+                    localStorage.setItem('super_admin_token', data.access_token);
+                    localStorage.setItem('super_admin_user', JSON.stringify(data.user));
+
+                } else {
+                    showResult(`❌ Erro no Login
+
+📊 Status: ${response.status} ${response.statusText}
+📝 Mensagem: ${data.message || data.error || 'Erro desconhecido'}
+🔍 Detalhes: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Erro durante o teste:', error);
+                showResult(`❌ Erro de Conexão: ${error.message}`, 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '🔑 Testar Login';
+            }
+        }
+
+        async function testDashboard() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            const apiUrl = document.getElementById('apiUrl').value;
+            const resultDiv = document.getElementById('result');
+            const statsDiv = document.getElementById('stats');
+
+            showResult('📊 Testando endpoint /api/super-admin/me...', 'loading');
+
+            try {
+                const response = await fetch(`${apiUrl}/api/super-admin/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                console.log('Dashboard response:', data);
+
+                if (response.ok && data.user) {
+                    showResult(`✅ Dashboard funcionando!
+
+👤 Usuário: ${data.user.name} (${data.user.email})
+📊 System Stats: ${data.system_stats ? 'Disponível' : 'Não disponível'}
+🔍 Dados completos: ${JSON.stringify(data, null, 2)}`, 'success');
+
+                    // Mostrar estatísticas se disponíveis
+                    if (data.system_stats) {
+                        showStats(data.system_stats);
+                    }
+                } else {
+                    showResult(`❌ Erro no Dashboard: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                showResult(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function testTenants() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            const apiUrl = document.getElementById('apiUrl').value;
+            showResult('🏢 Testando endpoint /api/super-admin/tenants...', 'loading');
+
+            try {
+                const response = await fetch(`${apiUrl}/api/super-admin/tenants?page=1`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                console.log('Tenants response:', data);
+
+                if (response.ok) {
+                    showResult(`✅ Tenants funcionando!
+
+📊 Total de Tenants: ${data.total || 0}
+📄 Página atual: ${data.current_page || 1}
+🏢 Primeiros tenants: ${JSON.stringify(data.data?.slice(0, 3), null, 2)}`, 'success');
+
+                    // Mostrar estatísticas dos tenants
+                    if (data.data && data.data.length > 0) {
+                        const activeTenants = data.data.filter(t => t.is_active).length;
+                        showStats({
+                            total_tenants: data.total,
+                            active_tenants: activeTenants,
+                            inactive_tenants: data.total - activeTenants
+                        });
+                    }
+                } else {
+                    showResult(`❌ Erro nos Tenants: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                showResult(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function testUsers() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            const apiUrl = document.getElementById('apiUrl').value;
+            showResult('👥 Testando endpoint /api/users...', 'loading');
+
+            try {
+                const response = await fetch(`${apiUrl}/api/users?page=1`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                console.log('Users response:', data);
+
+                if (response.ok) {
+                    showResult(`✅ Usuários funcionando!
+
+📊 Total de Usuários: ${data.total || 0}
+📄 Página atual: ${data.current_page || 1}
+👥 Primeiros usuários: ${JSON.stringify(data.data?.slice(0, 3), null, 2)}`, 'success');
+
+                    // Mostrar estatísticas dos usuários
+                    if (data.data && data.data.length > 0) {
+                        const activeUsers = data.data.filter(u => u.is_active).length;
+                        showStats({
+                            total_users: data.total,
+                            active_users: activeUsers,
+                            inactive_users: data.total - activeUsers
+                        });
+                    }
+                } else {
+                    showResult(`❌ Erro nos Usuários: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                showResult(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        function showStats(stats) {
+            const statsDiv = document.getElementById('stats');
+            statsDiv.style.display = 'grid';
+
+            let html = '';
+            Object.entries(stats).forEach(([key, value]) => {
+                const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                html += `
+                    <div class="stat-card">
+                        <div class="stat-value">${value}</div>
+                        <div class="stat-label">${label}</div>
+                    </div>
+                `;
+            });
+
+            statsDiv.innerHTML = html;
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+
+        function clearResults() {
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('stats').style.display = 'none';
+            authToken = null;
+            userData = null;
+            localStorage.removeItem('super_admin_token');
+            localStorage.removeItem('super_admin_user');
+
+            // Desabilitar botões
+            document.getElementById('dashboardBtn').disabled = true;
+            document.getElementById('tenantsBtn').disabled = true;
+            document.getElementById('usersBtn').disabled = true;
+        }
+
+        // Teste automático ao carregar a página
+        window.addEventListener('load', () => {
+            console.log('🚀 Página carregada. Sistema de teste do dashboard pronto!');
+            console.log('📧 Email pré-preenchido:', document.getElementById('email').value);
+            console.log('🌐 API URL:', document.getElementById('apiUrl').value);
+        });
+    </script>
+</body>
+</html>

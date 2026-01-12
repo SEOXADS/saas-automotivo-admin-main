@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  porta-veiculos-admin:
+    image: deveseopara/porta-veiculos-admin:latest
+    environment:
+      TZ: America/Sao_Paulo
+      NODE_ENV: 'production'
+      PORT: 3000
+      HOSTNAME: '0.0.0.0'
+
+      # API Configuration
+      NEXT_PUBLIC_API_URL: 'https://www.api.webcarros.app.br/'
+      NEXT_PUBLIC_API_TIMEOUT: '30000'
+
+      # Authentication
+      JWT_SECRET: 'w4KfNt/6TamsKiJT3iWwwtI+sFfmzalemT0e+8uXCOQjOFIuVprDk2g2lBaWEjvXWVMGMgJXVWC6GSW8p6kW/w=='
+      SESSION_SECRET: 'sua_chave_secreta_session_super_segura_aqui_32_chars'
+
+      # Upload/Storage (opcional)
+      NEXT_PUBLIC_UPLOAD_URL: 'https://uploads.webcarros.app.br'
+      NEXT_PUBLIC_MAX_FILE_SIZE: '10485760'
+
+      # Monitoring (opcional)
+      NEXT_PUBLIC_SENTRY_DSN: 'https://sua_dsn_sentry.ingest.sentry.io/projeto'
+
+    restart: always
+
+    deploy:
+      mode: replicated
+      replicas: 2
+      placement:
+        constraints:
+          - node.role == manager
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 15s
+        failure_action: rollback
+        monitor: 60s
+        max_failure_ratio: 0.3
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+        monitor: 60s
+      labels:
+        # Traefik configuration
+        - "traefik.enable=true"
+        - "traefik.http.routers.porta-veiculos-admin.rule=Host(`www.saas.webcarros.app.br`)"
+        - "traefik.http.routers.porta-veiculos-admin.entrypoints=websecure"
+        - "traefik.http.routers.porta-veiculos-admin.tls=true"
+        - "traefik.http.routers.porta-veiculos-admin.tls.certresolver=le"
+
+        # Service configuration
+        - "traefik.http.services.porta-veiculos-admin.loadbalancer.server.port=3000"
+        - "traefik.http.services.porta-veiculos-admin.loadbalancer.healthcheck.path=/api/health"
+        - "traefik.http.services.porta-veiculos-admin.loadbalancer.healthcheck.interval=30s"
+
+        # Middleware for security headers
+        - "traefik.http.routers.porta-veiculos-admin.middlewares=porta-veiculos-admin-headers"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.frameDeny=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.sslRedirect=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.browserXSSFilter=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.contentTypeNosniff=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.forceSTSHeader=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.stsIncludeSubdomains=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.stsPreload=true"
+        - "traefik.http.middlewares.porta-veiculos-admin-headers.headers.stsSeconds=31536000"
+
+        # Redirect saas.webcarros.app.br to www.saas.webcarros.app.br (opcional)
+        - "traefik.http.routers.porta-veiculos-admin-redirect.rule=Host(`saas.webcarros.app.br`)"
+        - "traefik.http.routers.porta-veiculos-admin-redirect.entrypoints=websecure"
+        - "traefik.http.routers.porta-veiculos-admin-redirect.tls=true"
+        - "traefik.http.routers.porta-veiculos-admin-redirect.tls.certresolver=le"
+        - "traefik.http.routers.porta-veiculos-admin-redirect.middlewares=porta-veiculos-admin-redirect-middleware"
+        - "traefik.http.middlewares.porta-veiculos-admin-redirect-middleware.redirectregex.regex=^https://saas.webcarros.app.br/(.*)"
+        - "traefik.http.middlewares.porta-veiculos-admin-redirect-middleware.redirectregex.replacement=https://www.saas.webcarros.app.br/$${1}"
+        - "traefik.http.middlewares.porta-veiculos-admin-redirect-middleware.redirectregex.permanent=true"
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health", "||", "exit", "1"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+
+    networks:
+      - traefik_public
+
+networks:
+  traefik_public:
+    external: true

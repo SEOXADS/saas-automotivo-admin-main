@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Token - Admin SaaS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .debug-section {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .debug-title {
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        .debug-content {
+            font-family: monospace;
+            font-size: 12px;
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug Token - Admin SaaS</h1>
+        <p>Este teste identifica problemas específicos com validação de token.</p>
+
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="text" id="email" value="ictuscontato@gmail.com">
+        </div>
+
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" placeholder="Digite sua senha">
+        </div>
+
+        <div class="form-group">
+            <label for="apiUrl">API URL:</label>
+            <input type="text" id="apiUrl" value="https://www.api.webcarros.app.br">
+        </div>
+
+        <div class="form-group">
+            <button onclick="testLogin()" id="loginBtn">🔑 Testar Login</button>
+            <button onclick="debugToken()" id="debugBtn" disabled>🔍 Debug Token</button>
+            <button onclick="testMeEndpoint()" id="meBtn" disabled>👤 Testar /me</button>
+            <button onclick="clearDebug()" id="clearBtn">🗑️ Limpar</button>
+        </div>
+
+        <div id="result" class="result" style="display: none;"></div>
+
+        <!-- Seções de Debug -->
+        <div id="debugSections" style="display: none;">
+            <div class="debug-section">
+                <div class="debug-title">🔑 Token no localStorage:</div>
+                <div id="tokenDebug" class="debug-content">Aguardando...</div>
+            </div>
+
+            <div class="debug-section">
+                <div class="debug-title">👤 Dados do usuário no localStorage:</div>
+                <div id="userDebug" class="debug-content">Aguardando...</div>
+            </div>
+
+            <div class="debug-section">
+                <div class="debug-title">🌐 Headers da requisição:</div>
+                <div id="headersDebug" class="debug-content">Aguardando...</div>
+            </div>
+
+            <div class="debug-section">
+                <div class="debug-title">📊 Resposta da API:</div>
+                <div id="responseDebug" class="debug-content">Aguardando...</div>
+            </div>
+
+            <div class="debug-section">
+                <div class="debug-title">❌ Erros e Status:</div>
+                <div id="errorDebug" class="debug-content">Aguardando...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+        let userData = null;
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const apiUrl = document.getElementById('apiUrl').value;
+            const loginBtn = document.getElementById('loginBtn');
+            const debugBtn = document.getElementById('debugBtn');
+            const meBtn = document.getElementById('meBtn');
+
+            if (!email || !password) {
+                showResult('Por favor, preencha email e senha.', 'error');
+                return;
+            }
+
+            // Mostrar loading
+            loginBtn.disabled = true;
+            loginBtn.textContent = '⏳ Testando...';
+            showResult('🔑 Testando login...', 'info');
+
+            try {
+                console.log('🚀 Iniciando teste de login...');
+
+                const response = await fetch(`${apiUrl}/api/super-admin/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+                console.log('📊 Response data:', data);
+
+                if (response.ok && data.access_token && data.user) {
+                    authToken = data.access_token;
+                    userData = data.user;
+
+                    showResult(`✅ Login bem-sucedido!
+
+🔑 Token: ${data.access_token.substring(0, 50)}...
+👤 Usuário: ${data.user.name} (${data.user.email})
+⏰ Expira em: ${data.expires_in} segundos
+
+🎯 Agora você pode debugar o token!`, 'success');
+
+                    // Habilitar outros botões
+                    debugBtn.disabled = false;
+                    meBtn.disabled = false;
+
+                    // Salvar no localStorage para teste
+                    localStorage.setItem('super_admin_token', data.access_token);
+                    localStorage.setItem('super_admin_user', JSON.stringify(data.user));
+
+                    // Mostrar seções de debug
+                    document.getElementById('debugSections').style.display = 'block';
+
+                    // Atualizar debug
+                    updateDebugInfo();
+
+                } else {
+                    showResult(`❌ Erro no Login
+
+📊 Status: ${response.status} ${response.statusText}
+📝 Mensagem: ${data.message || data.error || 'Erro desconhecido'}
+🔍 Detalhes: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('❌ Erro durante o teste:', error);
+                showResult(`❌ Erro de Conexão: ${error.message}`, 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '🔑 Testar Login';
+            }
+        }
+
+        function debugToken() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            showResult('🔍 Analisando token e configurações...', 'info');
+            updateDebugInfo();
+
+            // Simular o que o useAuthGuard faz
+            simulateUseAuthGuard();
+        }
+
+        async function testMeEndpoint() {
+            if (!authToken) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+
+            const apiUrl = document.getElementById('apiUrl').value;
+            showResult('👤 Testando endpoint /api/super-admin/me...', 'info');
+
+            try {
+                const response = await fetch(`${apiUrl}/api/super-admin/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                console.log('👤 /me response:', data);
+
+                // Atualizar debug com a resposta
+                document.getElementById('responseDebug').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('errorDebug').textContent = `Status: ${response.status} ${response.statusText}\nHeaders: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}`;
+
+                if (response.ok && data.user) {
+                    showResult(`✅ Endpoint /me funcionando!
+
+👤 Usuário: ${data.user.name} (${data.user.email})
+🔑 Role: ${data.user.role}
+📊 Permissões: ${data.user.permissions?.length || 0} permissões
+⚙️ Configurações: ${data.user.settings ? 'Disponível' : 'Não disponível'}
+📈 System Stats: ${data.system_stats ? 'Disponível' : 'Não disponível'}
+
+🔍 Token válido e funcionando!`, 'success');
+
+                     // Mostrar estatísticas se disponíveis
+                     if (data.system_stats) {
+                         showStats({
+                             total_tenants: data.system_stats.tenants.total,
+                             active_tenants: data.system_stats.tenants.active,
+                             inactive_tenants: data.system_stats.tenants.inactive,
+                             total_users: data.system_stats.users.total,
+                             active_users: data.system_stats.users.active,
+                             inactive_users: data.system_stats.users.inactive,
+                             system_version: data.system_stats.system.version,
+                             environment: data.system_stats.system.environment,
+                             maintenance_mode: data.system_stats.system.maintenance_mode ? 'Sim' : 'Não'
+                         });
+                     }
+
+                     // Mostrar permissões do usuário
+                     if (data.user.permissions && data.user.permissions.length > 0) {
+                         const permissionsDiv = document.createElement('div');
+                         permissionsDiv.className = 'debug-section';
+                         permissionsDiv.innerHTML = `
+                             <div class="debug-title">🔐 Permissões do Usuário:</div>
+                             <div class="debug-content">
+                                 ${data.user.permissions.map(perm => `• ${perm}`).join('\n')}
+                             </div>
+                         `;
+                         document.getElementById('debugSections').appendChild(permissionsDiv);
+                     }
+                 } else {
+                    showResult(`❌ Erro no endpoint /me: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+
+            } catch (error) {
+                showResult(`❌ Erro: ${error.message}`, 'error');
+                document.getElementById('errorDebug').textContent = `Erro: ${error.message}\nStack: ${error.stack}`;
+            }
+        }
+
+        function updateDebugInfo() {
+            // Token no localStorage
+            const token = localStorage.getItem('super_admin_token');
+            document.getElementById('tokenDebug').textContent = token ?
+                `✅ Token encontrado: ${token.substring(0, 50)}...` :
+                '❌ Nenhum token encontrado';
+
+            // Dados do usuário
+            const user = localStorage.getItem('super_admin_user');
+            document.getElementById('userDebug').textContent = user ?
+                `✅ Usuário encontrado: ${JSON.stringify(JSON.parse(user), null, 2)}` :
+                '❌ Nenhum usuário encontrado';
+
+            // Headers da requisição
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            };
+            document.getElementById('headersDebug').textContent = JSON.stringify(headers, null, 2);
+        }
+
+        function simulateUseAuthGuard() {
+            showResult('🔄 Simulando useAuthGuard...', 'warning');
+
+            // Simular o fluxo do useAuthGuard
+            const token = localStorage.getItem('super_admin_token');
+            const userData = localStorage.getItem('super_admin_user');
+
+            if (!token || !userData) {
+                showResult('❌ useAuthGuard: Token ou usuário não encontrado no localStorage', 'error');
+                return;
+            }
+
+            showResult('✅ useAuthGuard: Token e usuário encontrados no localStorage', 'success');
+
+            // Simular chamada para /api/super-admin/me
+            setTimeout(() => {
+                testMeEndpoint();
+            }, 1000);
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+
+        function clearDebug() {
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('debugSections').style.display = 'none';
+            authToken = null;
+            userData = null;
+            localStorage.removeItem('super_admin_token');
+            localStorage.removeItem('super_admin_user');
+
+            // Desabilitar botões
+            document.getElementById('debugBtn').disabled = true;
+            document.getElementById('meBtn').disabled = true;
+
+            // Limpar debug
+            document.getElementById('tokenDebug').textContent = 'Aguardando...';
+            document.getElementById('userDebug').textContent = 'Aguardando...';
+            document.getElementById('headersDebug').textContent = 'Aguardando...';
+            document.getElementById('responseDebug').textContent = 'Aguardando...';
+            document.getElementById('errorDebug').textContent = 'Aguardando...';
+        }
+
+        // Teste automático ao carregar a página
+        window.addEventListener('load', () => {
+            console.log('🚀 Página de debug carregada. Sistema pronto!');
+            console.log('📧 Email pré-preenchido:', document.getElementById('email').value);
+            console.log('🌐 API URL:', document.getElementById('apiUrl').value);
+
+            // Verificar se já há token
+            const existingToken = localStorage.getItem('super_admin_token');
+            if (existingToken) {
+                console.log('🔑 Token encontrado no localStorage:', existingToken.substring(0, 50) + '...');
+                authToken = existingToken;
+                document.getElementById('debugBtn').disabled = false;
+                document.getElementById('meBtn').disabled = false;
+                document.getElementById('debugSections').style.display = 'block';
+                updateDebugInfo();
+            }
+        });
+    </script>
+</body>
+</html>

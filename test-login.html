@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Login - Admin SaaS</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Teste de Login - Admin SaaS</h1>
+
+        <div class="form-group">
+            <label for="apiUrl">URL da API:</label>
+            <input type="text" id="apiUrl" value="http://localhost:8000" />
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="text" id="email" value="admin@webcarros.com" />
+        </div>
+
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" value="admin123" />
+        </div>
+
+        <button onclick="testLogin()">Testar Login</button>
+        <button onclick="testJWT()">Testar JWT Existente</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testLogin() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+
+            try {
+                resultDiv.innerHTML = '<div class="info">Fazendo login...</div>';
+
+                const response = await fetch(`${apiUrl}/api/super-admin/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>Login bem-sucedido!</h3>
+                            <p><strong>Token:</strong> ${data.token}</p>
+                            <p><strong>Usuário:</strong> ${JSON.stringify(data.user, null, 2)}</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h3>Erro no login:</h3>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Mensagem:</strong> ${data.error || data.message || 'Erro desconhecido'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h3>Erro na requisição:</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testJWT() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const jwt = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTI3LjAuMC4xOjgwMDAvYXBpL2F1dGgvbG9naW4iLCJpYXQiOjE3NTU1MDYwOTcsImV4cCI6MTc1NTUwOTY5NywibmJmIjoxNzU1NTA2MDk3LCJqdGkiOiJzMzE1M0NZSmlBWjc2ZmJsIiwic3ViIjoiNSIsInBydiI6Ijc0Nzk3YjIyYzdjYjgxMzg0NGRmMmI1OGM4YzJiMjljYWJiMDY3NTciLCJ0ZW5hbnRfaWQiOjMsInJvbGUiOiJhZG1pbiJ9.gOCyJ048My_LPILyIvcQDDYX7V2gJ_O6Yd_mbJsoEW8';
+            const resultDiv = document.getElementById('result');
+
+            try {
+                resultDiv.innerHTML = '<div class="info">Testando JWT existente...</div>';
+
+                const response = await fetch(`${apiUrl}/api/super-admin/me`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${jwt}`,
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>JWT válido!</h3>
+                            <p><strong>Usuário:</strong> ${JSON.stringify(data, null, 2)}</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h3>JWT inválido:</h3>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Mensagem:</strong> ${data.error || data.message || 'Erro desconhecido'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h3>Erro na requisição:</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

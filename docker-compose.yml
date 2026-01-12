@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  saas-admin:
+    image: ${DOCKER_USERNAME:-deveseopara}/porta-veiculos-admin:latest
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      labels:
+        # Traefik configuration
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik-public"
+
+        # HTTP router
+        - "traefik.http.routers.saas-admin.rule=Host(`www.saas.webcarros.app.br`)"
+        - "traefik.http.routers.saas-admin.entrypoints=websecure"
+        - "traefik.http.routers.saas-admin.tls=true"
+        - "traefik.http.routers.saas-admin.tls.certresolver=letsencrypt"
+
+        # Service configuration
+        - "traefik.http.services.saas-admin.loadbalancer.server.port=3000"
+        - "traefik.http.services.saas-admin.loadbalancer.healthcheck.path=/api/health"
+        - "traefik.http.services.saas-admin.loadbalancer.healthcheck.interval=30s"
+
+        # Middleware for security headers
+        - "traefik.http.routers.saas-admin.middlewares=saas-admin-headers"
+        - "traefik.http.middlewares.saas-admin-headers.headers.frameDeny=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.sslRedirect=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.browserXSSFilter=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.contentTypeNosniff=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.forceSTSHeader=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.stsIncludeSubdomains=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.stsPreload=true"
+        - "traefik.http.middlewares.saas-admin-headers.headers.stsSeconds=31536000"
+
+        # Redirect www to non-www if needed
+        - "traefik.http.routers.saas-admin-redirect.rule=Host(`saas.webcarros.app.br`)"
+        - "traefik.http.routers.saas-admin-redirect.entrypoints=websecure"
+        - "traefik.http.routers.saas-admin-redirect.tls=true"
+        - "traefik.http.routers.saas-admin-redirect.middlewares=saas-admin-redirect-middleware"
+        - "traefik.http.middlewares.saas-admin-redirect-middleware.redirectregex.regex=^https://saas.webcarros.app.br/(.*)"
+        - "traefik.http.middlewares.saas-admin-redirect-middleware.redirectregex.replacement=https://www.saas.webcarros.app.br/$${1}"
+        - "traefik.http.middlewares.saas-admin-redirect-middleware.redirectregex.permanent=true"
+
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOSTNAME=0.0.0.0
+      # Adicione aqui outras variáveis de ambiente necessárias
+      # - API_URL=${API_URL}
+      # - DATABASE_URL=${DATABASE_URL}
+
+    networks:
+      - traefik-public
+      - internal
+
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  traefik-public:
+    external: true
+  internal:
+    driver: overlay
+    attachable: true
